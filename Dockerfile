@@ -46,6 +46,9 @@ RUN curl -fsSL https://get.docker.com | sh
 
 WORKDIR /app
 
+RUN python3 -m venv /opt/venv
+ENV PATH="/opt/venv/bin:${PATH}"
+
 RUN pip install --no-cache-dir \
     numpy pandas scipy scikit-learn \
     matplotlib seaborn plotly \
@@ -53,6 +56,7 @@ RUN pip install --no-cache-dir \
     requests beautifulsoup4 lxml \
     sqlalchemy psycopg2-binary \
     pyyaml toml jsonlines \
+    tomli \
     tqdm rich
 
 COPY . .
@@ -61,7 +65,7 @@ RUN pip install --no-cache-dir .
 RUN useradd -m -s /bin/bash user && echo 'user ALL=(ALL) NOPASSWD:ALL' >> /etc/sudoers
 USER user
 ENV SHELL=/bin/bash
-ENV PATH="/home/user/.local/bin:${PATH}"
+ENV PATH="/opt/venv/bin:/home/user/.local/bin:${PATH}"
 WORKDIR /home/user
 
 EXPOSE 8000

@@ -12,7 +12,10 @@ Settings are resolved with this precedence (highest wins):
 
 import os
 import sys
-import tomllib
+try:
+    import tomllib  # Standard library in 3.11+
+except ImportError:
+    import tomli as tomllib  # Backport for 3.10 and older
 from pathlib import Path
 
 
