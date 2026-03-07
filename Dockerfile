@@ -60,7 +60,7 @@ RUN pip install --no-cache-dir \
     tqdm rich
 
 COPY . .
-RUN pip install --no-cache-dir .
+RUN pip install --no-cache-dir ".[mcp]"
 
 RUN useradd -m -s /bin/bash user && echo 'user ALL=(ALL) NOPASSWD:ALL' >> /etc/sudoers
 USER user
