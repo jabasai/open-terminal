@@ -28,7 +28,7 @@ services:
         condition: service_healthy
     volumes:
       - zrok-data:/zrok/.zrok
-      - ./Caddyfile:/Caddyfile:ro
+      - ./Caddyfile:/zrok.caddyfile:ro
     restart: unless-stopped
     entrypoint: []
     tty: true
@@ -41,10 +41,6 @@ services:
       - ZROK_API_ENDPOINT=${ZROK_API_ENDPOINT}
       - ZROK_ENV_NAME=${ZROK_ENV_NAME}
       - DOMAIN=${DOMAIN}
-      - KEYCLOAK_CLIENT_ID=${KEYCLOAK_CLIENT_ID}
-      - KEYCLOAK_CLIENT_SECRET=${KEYCLOAK_CLIENT_SECRET}
-      - KEYCLOAK_SERVER=${KEYCLOAK_SERVER}
-      - JWT=${JWT}
     command:
       - bash
       - -c
@@ -62,7 +58,7 @@ services:
         trap 'echo Stopping zrok service...; zrok release "${DOMAIN}" || true; echo zrok service stopped.' EXIT
 
         (zrok release "${DOMAIN}" || true)
-        zrok reserve public -b caddy -n "${DOMAIN}" /Caddyfile
+        zrok reserve public -n "${DOMAIN}" -b caddy /zrok.caddyfile
         zrok share reserved "${DOMAIN}" --headless
 
 volumes:
