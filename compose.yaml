@@ -1,0 +1,74 @@
+services:
+  open-terminal:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    # ports:
+    #   - "8000:8000"
+    environment:
+      - OPEN_TERMINAL_API_KEY=${OPEN_TERMINAL_API_KEY}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+    volumes:
+      - open-terminal-home:/home/user
+      # Optional: enable Docker-in-Docker style control via host daemon
+      # - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:8000/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  zrok:
+    # Using zrok 1.0.8 for compatibility with existing zrok environments
+    image: openziti/zrok:1.0.8
+    depends_on:
+      open-terminal:
+        condition: service_healthy
+    volumes:
+      - zrok-data:/zrok/.zrok
+      - ./Caddyfile:/Caddyfile:ro
+    restart: unless-stopped
+    entrypoint: []
+    tty: true
+    user: root
+    secrets:
+      - zrok_token
+    environment:
+      - HOME=/zrok
+      - PFXLOG_NO_JSON=true
+      - ZROK_API_ENDPOINT=${ZROK_API_ENDPOINT}
+      - ZROK_ENV_NAME=${ZROK_ENV_NAME}
+      - DOMAIN=${DOMAIN}
+      - KEYCLOAK_CLIENT_ID=${KEYCLOAK_CLIENT_ID}
+      - KEYCLOAK_CLIENT_SECRET=${KEYCLOAK_CLIENT_SECRET}
+      - KEYCLOAK_SERVER=${KEYCLOAK_SERVER}
+      - JWT=${JWT}
+    command:
+      - bash
+      - -c
+      - |
+        set -e -x
+        if [ -r /zrok/.zrok/config.json ]; then
+          echo "zrok is already configured."
+        else
+          echo "Configuring zrok..."
+          (zrok -p disable || true)
+          zrok config set apiEndpoint "${ZROK_API_ENDPOINT}"
+          zrok enable -d "${ZROK_ENV_NAME}" "$(cat /run/secrets/zrok_token)"
+        fi
+
+        trap 'echo Stopping zrok service...; zrok release "${DOMAIN}" || true; echo zrok service stopped.' EXIT
+
+        (zrok release "${DOMAIN}" || true)
+        zrok reserve public -b caddy -n "${DOMAIN}" /Caddyfile
+        zrok share reserved "${DOMAIN}" --headless
+
+volumes:
+  open-terminal-home:
+  zrok-data:
+
+secrets:
+  zrok_token:
+    environment: ZROK_TOKEN

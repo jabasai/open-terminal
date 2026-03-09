@@ -1,0 +1,7 @@
+{
+  auto_https off
+}
+
+:80 {
+  reverse_proxy open-terminal:8000
+}
