@@ -1,0 +1,23 @@
+
+http:// {
+    bind {{ .ZrokBindAddress }}
+
+    # configure special routes that do not require authentication
+
+    # API routes: unauthenticated, strip /api/v1 prefix and proxy to the API backend
+    route /mcp* {
+        reverse_proxy open-terminal-mcp:8000
+    }
+
+    route {
+        reverse_proxy open-terminal:8000
+    }
+    
+    # Secondary logging: human-readable console output to stderr
+    # Visible in Docker logs for real-time monitoring
+    log {
+        output stderr
+        format console
+        level INFO
+    }
+}

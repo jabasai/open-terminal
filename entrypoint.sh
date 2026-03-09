@@ -67,4 +67,7 @@ if [ -n "${OPEN_TERMINAL_PIP_PACKAGES:-}" ]; then
     pip install --no-cache-dir $OPEN_TERMINAL_PIP_PACKAGES
 fi
 
+source /opt/ros/${ROS_DISTRO}/setup.bash
+source ${HOME}/.bashrc
+
 exec open-terminal "$@"
